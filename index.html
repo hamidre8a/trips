@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر سفرهای من</title>
+<link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc21a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSI1NiIgZmlsbD0iI2ZmYzIxYSIvPjxwYXRoIGQ9Ik01MiA0NEg5MkMxMzQgNDQgMTYwIDY2IDE2MCAxMDBTMTM0IDE1NiA5MiAxNTZINTJaIiBmaWxsPSIjMTcxNDBhIi8+PHBhdGggZD0iTTgwIDc0TDEwMiA4M0MxMjggOTEgMTI4IDEwOSAxMDIgMTE3TDgwIDEyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZjMjFhIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=">
+<meta name="claude:search" content="A Persian logbook app for a taxi driver. Record trips and expenses, split fares with the agency, settle balances, track a daily goal and see a weekly chart. Phone layout with bottom tabs and a yellow taxi theme.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700;900&display=swap">
+<style>
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips .mini{background:var(--card);padding:5px 10px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9)}}:root[data-theme=dark] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+#mapTab{position:fixed;left:0;right:0;top:0;bottom:70px;z-index:1;display:flex;flex-direction:column;background:var(--bg)}
+#mapArea{position:relative;flex:1;min-height:0}#lmap{position:absolute;inset:0;z-index:0;isolation:isolate;direction:ltr}
+#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:2;transition:transform .15s}
+#pin b{background:#ffc21a;color:#17140a;border-radius:14px;padding:5px 14px;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.4)}#pin:after{content:"";width:3px;height:22px;background:#ffc21a}
+#pin.move{transform:translate(-50%,-118%)}
+.fab{position:absolute;z-index:2;background:var(--card);color:var(--ink);box-shadow:0 4px 16px rgba(0,0,0,.25);border-radius:99px}
+#mHere.fab{color:var(--ink)}
+#mFind{top:calc(12px + env(safe-area-inset-top,0px));left:12px;right:12px;max-width:436px;margin:auto;padding:13px 18px;text-align:start}
+#mHere{bottom:36px;left:12px;width:48px;height:48px;font-size:22px;color:#ffc21a}
+#msheet{background:var(--card);border-radius:26px 26px 0 0;margin-top:-22px;position:relative;z-index:3;padding:10px 16px 14px;max-height:58%;overflow:auto;box-shadow:0 -8px 28px rgba(0,0,0,.2);width:100%;max-width:460px;align-self:center}
+.stop{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:8px 10px;border-radius:14px;margin-bottom:6px;background:var(--bg);border:2px solid transparent}
+.stop.on{border-color:#ffc21a}.stop i{width:14px;height:14px;flex:none;border-radius:50%;border:4px solid #ffc21a}.stop+.stop i{border-radius:3px;border-color:#e0459b}
+.stop b{font-size:14px;overflow-wrap:anywhere}
+#price{font-size:28px;font-weight:900;color:var(--ink);text-align:center}
+#msheet .pri{width:100%;padding:13px;border-radius:16px}
+#picker{position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
+#picker>div{background:var(--card);width:100%;max-width:460px;height:92%;overflow:auto;border-radius:28px 28px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tiles button{background:var(--bg);border:2px solid transparent;border-radius:16px;padding:12px 8px;font-size:13px}
+.tiles button.on{border-color:var(--taxi)}.tiles button.act{background:var(--taxi);color:var(--on)}
+.tiles .wide{grid-column:1/-1;text-align:start;padding:11px 14px}.tiles .wide small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+select.sel{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:11px;font:inherit;font-size:16px;margin-top:4px}
+:root{color-scheme:light;--bg:#f6f5f1;--card:#fff;--ink:#141820;--mute:#68717f;--line:#e8e5dc;--taxi:#ffc21a;--on:#17140a;--good:#08795c;--bad:#c2362f}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e0e10;--card:#19191c;--ink:#eef1f6;--mute:#929cab;--line:#2d2d31;--good:#5fd3ae;--bad:#ff8f87}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e0e10;--card:#19191c;--ink:#eef1f6;--mute:#929cab;--line:#2d2d31;--good:#5fd3ae;--bad:#ff8f87}
+#splash{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:28px;animation:bye .5s 1.6s forwards}#splash img{width:100%;max-width:420px}@keyframes bye{to{opacity:0;visibility:hidden}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 Vazirmatn,Tahoma,sans-serif;padding:calc(16px + env(safe-area-inset-top,0px)) 14px calc(96px + env(safe-area-inset-bottom,0px))}
+main{max-width:460px;margin:auto}
+h1{font-size:18px;font-weight:900;margin:0 0 12px}h2{font-size:14px;margin:22px 0 8px}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;font-weight:700}
+:focus-visible{outline:2px solid var(--good);outline-offset:2px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-top:10px}
+.meter{background:var(--taxi);color:var(--on);border-radius:22px;overflow:hidden}
+.meter>div{padding:16px 18px}
+.meter .big{font-size:38px;font-weight:900;line-height:1.3;font-variant-numeric:tabular-nums}
+.meter:after{content:"";display:block;height:14px;background:conic-gradient(var(--on) 25%,transparent 0 50%,var(--on) 0 75%,transparent 0) 0 0/14px 14px}
+.track{height:7px;border-radius:9px;background:rgba(0,0,0,.15);margin-top:8px}.track i{display:block;height:100%;border-radius:9px;background:var(--on)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{font-size:12px;color:var(--mute)}b.n{display:block;font-size:19px;overflow-wrap:anywhere}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item{padding:10px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.mini{font-size:12px;padding:2px 8px;border:1px solid var(--line);border-radius:8px}
+.pri{background:var(--ink);color:var(--bg);border-radius:13px;padding:11px;width:100%;margin-top:10px}
+.seg{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:13px;margin-top:8px}
+.seg button{flex:1;padding:7px;border-radius:10px;font-size:13px}.seg button.on{background:var(--card)}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:11px;font-size:16px;margin-top:8px}
+#amount{font-size:28px;font-weight:900;text-align:center}
+.chart{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:10px}
+.chart div{flex:1;text-align:center;font-size:11px;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.chart i{display:block;background:var(--taxi);border-radius:6px 6px 0 0;min-height:3px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:90px;color:var(--mute);font-size:12px}nav button.on{color:var(--ink);box-shadow:inset 0 -3px var(--taxi)}
+nav #add{background:var(--taxi);color:var(--on);border-radius:16px;font-size:26px;line-height:1.5}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:2}
+#sheet form{background:var(--card);width:100%;max-width:460px;border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+#toast{z-index:7!important;position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:14px;right:14px;max-width:432px;margin:auto;background:var(--ink);color:var(--bg);border-radius:13px;padding:8px 14px;z-index:3}
+#toast button{color:var(--taxi);margin-inline-start:12px}
+
+/* 2027 */
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:var(--bg);-webkit-tap-highlight-color:transparent}
+h1,h2,.big,#price,.word{font-family:Lalezar,Vazirmatn,sans-serif;font-weight:400;letter-spacing:0}
+h1{font-size:32px}h2{font-size:23px}#price{font-size:46px;line-height:1.3}.meter .big{font-size:52px}
+.card{border-radius:28px;border:0;box-shadow:0 10px 30px rgba(0,0,0,.07)}
+.meter{border-radius:32px;background:#ffc21a;color:#17140a;box-shadow:0 18px 40px rgba(255,194,26,.35)}
+.pri{background:#ffc21a;color:#17140a;border-radius:18px;font-weight:800;min-height:52px}
+button{transition:transform .15s,background .2s}button:active{transform:scale(.96)}
+input,select,textarea{border-radius:16px!important}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;border:0;border-radius:28px;padding:6px;background:#141416;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+nav button{color:#a5a5ab;border-radius:22px;min-height:46px}nav button.on{background:#ffc21a;color:#17140a;font-weight:800}
+.seg button.on{background:#141416;color:#ffc21a}
+#mFind.fab{background:#141416;color:#fff;border-bottom:3px solid #ffc21a}
+#msheet{border-radius:32px 32px 24px 24px}#msheet:before{content:"";display:block;width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 10px}
+.stop{border-radius:20px;padding:12px}
+h1 img{vertical-align:middle;max-height:64px;width:auto}.word{font-size:34px;vertical-align:middle;margin-inline-start:10px}
+#splash .word{font-size:56px;display:block;text-align:center;margin:0}
+
+#mapTab{bottom:0;z-index:3}
+#mBack{top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:48px;height:48px;font-size:18px}#mFind.fab{right:70px}
+nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+nav #add{width:64px;height:64px;border-radius:50%;margin-top:-28px;font-size:36px;line-height:1;background:#ffc21a;color:#17140a;border:4px solid var(--bg);box-shadow:0 8px 22px rgba(255,194,26,.5)}
+/* glass + motion */
+:root{--glass:rgba(255,255,255,.55);--edge:rgba(255,255,255,.8)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--glass:rgba(34,34,38,.55);--edge:rgba(255,255,255,.1)}}
+:root[data-theme=dark]{--glass:rgba(34,34,38,.55);--edge:rgba(255,255,255,.1)}
+body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 20% 25%,rgba(255,194,26,.45),transparent 32%),radial-gradient(circle at 80% 65%,rgba(255,140,0,.28),transparent 34%),var(--bg);animation:aurora 14s ease-in-out infinite alternate}
+html{background:var(--bg)}body{background:transparent;isolation:isolate}
+@keyframes aurora{to{transform:translate(6%,-5%) rotate(8deg)}}
+.card,#msheet,#picker>div,.tiles button{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+nav{background:rgba(20,20,22,.72);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6)}
+.stop,input,select{box-shadow:inset 3px 3px 8px rgba(0,0,0,.08),inset -3px -3px 8px var(--edge)}
+.meter{position:relative;overflow:hidden}
+.meter:after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{55%,100%{left:130%}}
+section:not([hidden]):not(#mapTab)>*{animation:rise .55s cubic-bezier(.2,.9,.3,1.3) backwards}
+section>:nth-child(2){animation-delay:.07s!important}section>:nth-child(3){animation-delay:.14s!important}section>:nth-child(n+4){animation-delay:.21s!important}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.96)}}
+#msheet{transition:border-radius .5s}#sum:not([hidden]){animation:rise .5s cubic-bezier(.2,.9,.3,1.3)}
+.stop{transition:border-color .3s,transform .2s,border-radius .4s}.stop.on{border-radius:30px;transform:scale(1.02)}
+nav button,.seg button{transition:all .4s cubic-bezier(.3,1.5,.5,1)}nav button.on{border-radius:16px;transform:translateY(-4px)}
+#pin:not(.move) b{animation:bob 1.8s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-6px)}}
+#price.pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.6)}@keyframes pop{from{transform:scale(.6);opacity:0}}
+#splash img{animation:morph 1.1s cubic-bezier(.2,.9,.3,1.3) both}@keyframes morph{from{transform:scale(.2) rotate(-120deg);border-radius:50%}}
+#splash .word{animation:rise .7s .5s both}
+button{position:relative}.fab{position:absolute}
+.rip{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:currentColor;opacity:.3;pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(12);opacity:0}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+#home h1:has(img){display:none}
+.dots{display:flex;justify-content:space-between;direction:rtl;margin-bottom:8px}
+.dots button{width:46px;height:46px;border-radius:50%;font-size:26px;font-weight:900;background:var(--card);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+nav [data-v=report],nav [data-v=set]{display:none}
+/* fast map */
+body.mapping::after,body.mapping .meter::after{display:none}
+#mapTab *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#mapTab *:not(.leaflet-pane *){animation:none!important}
+#msheet{background:var(--card);box-shadow:0 -4px 12px rgba(0,0,0,.15);max-height:46%;padding:6px 14px 10px;margin-top:-14px}
+#msheet:before{margin-bottom:6px}#msheet .stop{padding:7px 12px;margin-bottom:4px;box-shadow:none;transform:none}
+#msheet .pri{min-height:48px;padding:10px}
+.leaflet-control-zoom a{width:42px!important;height:42px!important;line-height:42px!important;font-size:22px!important}
+.leaflet-tile{filter:none!important}
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true"><div><img alt=""><span class="word">دوستی</span></div></div>
+<main>
+<section id="home">
+  <div class="dots"><button data-go="set" aria-label="تنظیمات">⋮</button><button data-go="report" aria-label="گزارش">⋮</button></div>
+  <h1 class="logo" style="margin:0 0 10px"><img alt="آژانس دوستی کتالم" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIHJ4PSI1NiIgZmlsbD0iI2ZmYzIxYSIvPjxwYXRoIGQ9Ik01MiA0NEg5MkMxMzQgNDQgMTYwIDY2IDE2MCAxMDBTMTM0IDE1NiA5MiAxNTZINTJaIiBmaWxsPSIjMTcxNDBhIi8+PHBhdGggZD0iTTgwIDc0TDEwMiA4M0MxMjggOTEgMTI4IDEwOSAxMDIgMTE3TDgwIDEyNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZjMjFhIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=" style="display:block;width:100%;max-height:170px;object-fit:contain"><span class="word">دوستی</span></h1>
+  <label for="photo" aria-label="انتخاب عکس راننده" style="float:left;width:72px;height:72px;border-radius:50%;overflow:hidden;border:3px solid var(--taxi);background:var(--card);display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.5;cursor:pointer"><img id="avatar" alt="عکس راننده" hidden style="width:100%;height:100%;object-fit:cover"><span id="noAvatar">📷<br>عکس راننده</span></label>
+  <input id="photo" type="file" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;padding:0;margin:0">
+  <p id="today" style="margin:0;padding:24px 0;min-height:88px;font-weight:700"></p>
+  <div class="meter"><div>
+    <div>درآمد خالص امروز (تومان)</div><div class="big" id="net"></div>
+    <div id="goalText"></div><div class="track" id="track"><i id="fill"></i></div>
+  </div></div>
+  <div class="two">
+    <div class="card"><span class="small">سفرهای امروز</span><b class="n" id="count"></b></div>
+    <div class="card"><span class="small" id="balLabel"></span><b class="n" id="bal"></b><button class="mini" id="settle">تسویه کردم</button></div>
+  </div>
+  <h2>آخرین ثبت‌ها</h2><div class="card" id="recent"></div>
+</section>
+
+<section id="trips" hidden>
+  <h1>سفرها و هزینه‌ها</h1>
+  <input id="search" placeholder="جست‌وجوی مسافر، مبدأ، مقصد یا هزینه" aria-label="جست‌وجو">
+  <div id="history"></div>
+</section>
+
+<section id="report" hidden>
+  <h1>گزارش</h1>
+  <div class="seg" id="period"><button data-p="7" class="on">۷ روز</button><button data-p="month">این ماه</button><button data-p="all">همه</button></div>
+  <div class="card" id="stats"></div>
+  <h2>سهم من در ۷ روز اخیر (هزار تومان)</h2><div class="card chart" id="chart"></div>
+</section>
+
+<section id="mapTab" hidden>
+  <div id="mapArea"><div id="lmap"></div><div id="pin"><b></b></div><button class="fab" id="mFind">🔍 جست‌وجوی محله، کوچه، بن‌بست…</button><button class="fab" id="mBack" aria-label="بازگشت به فرم">✕</button><button class="fab" id="mHere" aria-label="موقعیت من">◎</button></div>
+  <div id="msheet">
+    <button class="stop" id="sFrom"><i></i><b></b></button><button class="stop" id="sTo"><i></i><b></b></button>
+    <button class="pri" id="pOk"></button>
+    <div id="sum" hidden>
+      <div class="seg" id="mType"><button type="button" data-k="one" class="on">یک‌طرفه</button><button type="button" data-k="round">رفت و برگشت</button><button type="button" data-k="tour">گردشی</button></div>
+      <input id="wait" inputmode="numeric" placeholder="توقف (دقیقه)" aria-label="دقیقهٔ توقف">
+      <div id="price"></div><div class="small" id="mInfo" style="text-align:center"></div>
+      <button class="pri" id="mSave">تأیید و افزودن به سفر</button>
+      <div class="chips"><button class="mini" id="mSwap">⇅ جابه‌جایی</button><button class="mini" id="mKeep">★ ذخیرهٔ مقصد</button><button class="mini" id="mClear">✕ سفر تازه</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="set" hidden>
+  <h1>تنظیمات</h1>
+  <div class="card"><label>ورودی کرایه (تومان)<input id="base" inputmode="numeric"></label><label>کرایهٔ هر کیلومتر (تومان)<input id="perKm" inputmode="numeric"></label><label>ضریب رفت و برگشت (درصدِ کرایهٔ یک‌طرفه)<input id="roundPct" inputmode="numeric"></label><label>کرایهٔ هر دقیقه توقف (تومان)<input id="perMin" inputmode="numeric"></label><span class="small">عددهای اولیه نمونه‌اند؛ نرخ آژانس را وارد کن.</span></div>
+  <div class="card"><label for="photo" class="pri" style="display:block;text-align:center;cursor:pointer;margin:0 0 8px">انتخاب عکس راننده</label><button class="mini" id="noPhoto">حذف عکس</button></div>
+  <div class="card"><label>درصد سهم آژانس<input id="rate" inputmode="numeric"></label><span class="small">فقط روی سفرهای جدید اعمال می‌شود.</span></div>
+  <div class="card"><label>هدف درآمد روزانه (تومان)<input id="goal" inputmode="numeric" placeholder="بدون هدف"></label></div>
+</section>
+</main>
+
+<nav>
+  <button data-v="home" class="on">خانه</button><button id="add" aria-label="ثبت جدید">+</button>
+  <button data-v="trips">سفرها</button>
+  <button data-v="report">گزارش</button><button data-v="set">تنظیمات</button>
+</nav>
+
+<div id="sheet" hidden><form id="form">
+  <div class="seg" id="kind"><button type="button" data-k="trip">سفر</button><button type="button" data-k="cost">هزینه</button></div>
+  <label class="small" for="day" style="display:block;margin-top:10px">تاریخ</label>
+  <select id="day" style="width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:13px;padding:11px;font:inherit;font-size:16px"></select>
+  <input id="amount" inputmode="numeric" placeholder="مبلغ (تومان)" aria-label="مبلغ به تومان" autocomplete="off">
+  <div id="tripFields">
+    <div class="seg" id="type"><button type="button" data-k="one">یک‌طرفه</button><button type="button" data-k="round">رفت و برگشت</button><button type="button" data-k="tour">گردشی</button></div>
+  <input id="passenger" placeholder="نام مسافر" aria-label="نام مسافر">
+    <button type="button" class="pri" id="viaMap" style="width:100%">📍 انتخاب مسیر و کرایه از نقشه</button>
+    <div class="two"><input id="from" placeholder="مبدأ"><input id="to" placeholder="مقصد"></div>
+    <div class="seg" id="pay"><button type="button" data-k="cash">پول را من گرفتم</button><button type="button" data-k="office">به آژانس دادند</button></div>
+  </div>
+  <input id="title" placeholder="بابت (بنزین، تعمیر، کارواش)">
+  <button class="pri">ذخیره</button><button type="button" id="close" style="width:100%;margin-top:8px">بستن</button>
+</form></div>
+<div id="picker" hidden><div><h2 id="pTitle" style="margin:0"></h2><input id="pSearch" type="search" enterkeyhint="search" placeholder="محله، خیابان، کوچه یا بن‌بست" aria-label="جست‌وجوی نشانی"><button class="pri" id="pGo">جست‌وجو در همهٔ نشانی‌ها</button><div class="tiles" id="pList"></div></div></div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+'use strict';
+document.querySelector('#splash img').src=document.querySelector('#home h1 img').src;
+document.getElementById('splash').onclick=function(){this.hidden=true};
+var $=function(i){return document.getElementById(i)};
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+var trips=load('driverTrips.v1',[]),costs=load('driverTrips.costs',[]),cfg=load('driverTrips.cfg',{rate:15,goal:0});
+var TYPES={one:'یک‌طرفه',round:'رفت و برگشت',tour:'گردشی'},type='one',lastDay=null,kind='trip',pay='cash',period='7',editing=null,armed=false,timer;
+function save(){try{localStorage.setItem('driverTrips.v1',JSON.stringify(trips));localStorage.setItem('driverTrips.costs',JSON.stringify(costs));localStorage.setItem('driverTrips.cfg',JSON.stringify(cfg))}catch(e){toast('ذخیره نشد؛ حافظهٔ مرورگر در دسترس نیست.')}render()}
+function fa(n){return n.toLocaleString('fa-IR')}
+function num(s){return Number(s.replace(/[۰-۹٠-٩]/g,function(d){return d.charCodeAt(0)&15}).replace(/\D/g,'').slice(0,12))}
+function ag(t){return Math.round(t.fare*(t.rate==null?15:t.rate)/100)}
+function mine(t){return t.fare-ag(t)}
+function sum(a,f){return a.reduce(function(s,x){return s+f(x)},0)}
+function amt(c){return c.amount}
+function same(a,b){return new Date(a).toDateString()===new Date(b).toDateString()}
+function date(t,o){return new Date(t).toLocaleDateString('fa-IR',o||{weekday:'long',day:'numeric',month:'long'})}
+function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+function toast(msg,undo){
+  var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(timer);
+  if(undo){var b=el('button','برگرداندن');b.onclick=function(){t.hidden=true;undo();save()};t.appendChild(b)}
+  timer=setTimeout(function(){t.hidden=true},5000);
+}
+function item(x){
+  var cost=x.amount!=null,d=el('div',null,'item'),a=el('div',null,'row'),b=el('div',null,'row'),acts=el('span');
+  a.appendChild(el('strong',cost?(x.title||'هزینه'):(x.from||'مبدأ؟')+' ← '+(x.to||'مقصد؟')));
+  a.appendChild(el('strong',cost?'− '+fa(x.amount):fa(x.fare),cost?'bad':''));
+  b.appendChild(el('span',(x.noTime?'':new Date(x.at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})+'، ')+(cost?'هزینه':(TYPES[x.type]||TYPES.one)+(x.passenger?'، مسافر: '+x.passenger:'')+'، سهم من '+fa(mine(x))+(x.settled?'، تسویه شد':'')),'small'));
+  var e=el('button','ویرایش','mini'),r=el('button','حذف','mini');
+  e.onclick=function(){open(x)};
+  r.onclick=function(){var list=cost?costs:trips;list.splice(list.indexOf(x),1);save();toast('حذف شد.',function(){list.push(x)})};
+  acts.appendChild(e);acts.appendChild(r);b.appendChild(acts);d.appendChild(a);d.appendChild(b);return d;
+}
+function all(){return trips.concat(costs).sort(function(a,b){return b.at-a.at})}
+function render(){
+  var now=Date.now(),td=trips.filter(function(t){return same(t.at,now)}),net=sum(td,mine)-sum(costs.filter(function(c){return same(c.at,now)}),amt);
+  $('today').textContent=date(now);$('net').textContent=fa(net);$('count').textContent=fa(td.length);
+  $('track').hidden=!cfg.goal;$('fill').style.width=(cfg.goal?Math.max(0,Math.min(100,net/cfg.goal*100)):0)+'%';
+  $('goalText').textContent=!cfg.goal?'':net>=cfg.goal?'به هدف امروز رسیدی':'تا هدف امروز '+fa(cfg.goal-net)+' مانده';
+  var open_=trips.filter(function(t){return !t.settled}),bal=sum(open_,function(t){return t.pay==='cash'?-ag(t):mine(t)});
+  $('balLabel').textContent=bal<0?'بدهی به آژانس':bal>0?'طلب از آژانس':'حساب آژانس';
+  $('bal').textContent=fa(Math.abs(bal));$('bal').className='n '+(bal<0?'bad':'good');
+  $('settle').hidden=!open_.length;$('settle').textContent='تسویه کردم';armed=false;
+
+  var list=all(),r=$('recent');r.textContent='';
+  list.slice(0,3).forEach(function(x){r.appendChild(item(x))});
+  if(!list.length)r.appendChild(el('span','هنوز چیزی ثبت نشده. دکمهٔ + را بزن.','small'));
+
+  var h=$('history'),q=$('search').value.trim(),day='',box;h.textContent='';
+  list.filter(function(x){return !q||[x.from,x.to,x.title,x.passenger].join(' ').indexOf(q)>-1}).forEach(function(x){
+    var d=date(x.at);if(d!==day){day=d;h.appendChild(el('h2',d));box=el('div',null,'card');h.appendChild(box)}
+    box.appendChild(item(x));
+  });
+  if(!h.children.length)h.appendChild(el('p','موردی پیدا نشد.','small'));
+
+  var mf=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric'}),from=new Date();from.setHours(0,0,0,0);from.setDate(from.getDate()-6);
+  function within(x){return period==='all'||(period==='7'?x.at>=from:mf.format(x.at)===mf.format(now))}
+  var ts=trips.filter(within),cs=costs.filter(within),s=$('stats');s.textContent='';
+  [['تعداد سفر',ts.length],['کل کرایه',sum(ts,function(t){return t.fare})],['سهم آژانس',sum(ts,ag)],['سهم من',sum(ts,mine)],['هزینه‌ها',sum(cs,amt)],['درآمد خالص',sum(ts,mine)-sum(cs,amt)]].forEach(function(p){
+    var row=el('div',null,'row item');row.appendChild(el('span',p[0]));row.appendChild(el('strong',fa(p[1])));s.appendChild(row)});
+
+  var vals=[],i;for(i=6;i>=0;i--){var d=new Date();d.setDate(d.getDate()-i);vals.push([d,sum(trips.filter(function(t){return same(t.at,d)}),mine)])}
+  var max=Math.max.apply(null,vals.map(function(v){return v[1]}))||1,c=$('chart');c.textContent='';
+  vals.forEach(function(v){var col=el('div');col.appendChild(el('span',fa(Math.round(v[1]/1000))));var bar=el('i');bar.style.height=v[1]/max*65+'%';col.appendChild(bar);col.appendChild(el('span',date(v[0],{weekday:'narrow'})));c.appendChild(col)});
+}
+function seg(id,v){[].forEach.call($(id).children,function(b){b.className=b.dataset.k===v?'on':''})}
+function sync(){seg('kind',kind);seg('pay',pay);seg('type',type);$('tripFields').hidden=kind!=='trip';$('title').hidden=kind!=='cost'}
+function open(x){
+  editing=x||null;$('form').reset();kind=x&&x.amount!=null?'cost':'trip';pay=x&&x.pay||'cash';type=x&&x.type||'one';
+  if(x){$('amount').value=fa(kind==='cost'?x.amount:x.fare);$('passenger').value=x.passenger||'';$('from').value=x.from||'';$('to').value=x.to||'';$('title').value=x.title||''}
+  var s=$('day'),chosen=x?x.at:lastDay,i,found=false;s.textContent='';
+  for(i=0;i<60;i++){var d=new Date();d.setDate(d.getDate()-i);if(i)d.setHours(12,0,0,0);var o=el('option',(i===0?'امروز، ':i===1?'دیروز، ':'')+date(d));o.value=d.getTime();if(chosen&&same(chosen,d)){o.value=chosen;o.selected=found=true}s.appendChild(o)}
+  if(x&&!found){var old=el('option',date(x.at));old.value=x.at;old.selected=true;s.appendChild(old)}
+  $('kind').hidden=!!x;sync();$('sheet').hidden=false;$('amount').focus();
+}
+$('add').onclick=function(){open()};
+$('close').onclick=function(){$('sheet').hidden=true};
+$('kind').onclick=function(e){if(e.target.dataset.k){kind=e.target.dataset.k;sync()}};
+$('pay').onclick=function(e){if(e.target.dataset.k){pay=e.target.dataset.k;sync()}};
+$('amount').oninput=$('goal').oninput=function(){var n=num(this.value);this.value=n?fa(n):''};
+$('form').onsubmit=function(e){
+  e.preventDefault();var n=num($('amount').value);if(!n){toast('اول مبلغ را وارد کن.');return}
+  var x=editing||{id:Date.now(),at:Date.now()},at=Number($('day').value);
+  if(!editing){lastDay=same(at,Date.now())?null:at;x.noTime=!!lastDay;x.at=lastDay||Date.now()}
+  else if(!same(at,x.at)){x.at=at;x.noTime=true}
+  if(kind==='cost'){x.amount=n;x.title=$('title').value.trim()}
+  else{if(!editing){x.rate=cfg.rate;x.settled=false}else if(x.fare!==n||x.pay!==pay)x.settled=false;
+    x.fare=n;x.pay=pay;x.type=type;x.passenger=$('passenger').value.trim();x.from=$('from').value.trim();x.to=$('to').value.trim()}
+  if(!editing)(kind==='cost'?costs:trips).push(x);
+  $('sheet').hidden=true;toast('ذخیره شد.');save();
+};
+$('settle').onclick=function(){
+  if(!armed){armed=true;this.textContent='دوباره بزن';return}
+  var ch=trips.filter(function(t){return !t.settled});ch.forEach(function(t){t.settled=true});save();
+  toast('تسویه ثبت شد.',function(){ch.forEach(function(t){t.settled=false})});
+};
+$('search').oninput=render;
+$('type').onclick=function(e){if(e.target.dataset.k){type=e.target.dataset.k;sync()}};
+function showPhoto(){$('avatar').hidden=$('noPhoto').hidden=!cfg.photo;$('noAvatar').hidden=!!cfg.photo;if(cfg.photo)$('avatar').src=cfg.photo}
+$('photo').onchange=function(){
+  var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){var img=new Image();
+    img.onload=function(){var c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=240;
+      c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,240,240);
+      cfg.photo=c.toDataURL('image/jpeg',.85);showPhoto();toast('عکس اضافه شد.');save()};
+    img.onerror=function(){toast('این عکس باز نشد؛ یک عکس JPG یا PNG انتخاب کن.')};
+    img.src=r.result};
+  r.readAsDataURL(f);this.value='';
+};
+$('noPhoto').onclick=function(){delete cfg.photo;showPhoto();save()};
+showPhoto();
+$('period').onclick=function(e){var p=e.target.dataset.p;if(!p)return;period=p;[].forEach.call(this.children,function(b){b.className=b===e.target?'on':''});render()};
+document.querySelector('nav').onclick=function(e){
+  var v=e.target.dataset.v;if(!v)return;
+  ['home','trips','mapTab','report','set'].forEach(function(i){$(i).hidden=i!==v});
+  [].forEach.call(this.children,function(b){b.classList.toggle('on',b===e.target)});scrollTo(0,0);if(v==='mapTab')showMap();
+};
+$('rate').value=fa(cfg.rate);$('goal').value=cfg.goal?fa(cfg.goal):'';
+$('rate').onchange=function(){var n=num(this.value);if(this.value.trim()&&n<=100){cfg.rate=n;save();toast('درصد آژانس ذخیره شد.')}this.value=fa(cfg.rate)};
+$('goal').onchange=function(){cfg.goal=num(this.value);save()};
+render();
+
+var PLACES=[
+ ['رامسر - مرکز شهر',36.9031,50.6583],['رامسر - فرودگاه',36.9100,50.6796],['رامسر - هتل قدیم و آبگرم',36.9048,50.6690],
+ ['کتالم',36.8720,50.7170],['سادات‌شهر',36.8600,50.7230],['جواهرده',36.8575,50.4747],
+ ['تنکابن (مازندران)',36.8163,50.8739],['چابکسر (گیلان)',36.9740,50.5720]];
+var map,line,marks=[],pts=[null,null],side=0,draft=null,timer,mtype='one',km=0,price=0,seq=0,seq2=0,exact=false,API='https://nominatim.openstreetmap.org/';
+(cfg.places||[]).forEach(function(p){PLACES.push(p)});
+function tariff(){return {base:cfg.base==null?50000:cfg.base,perKm:cfg.perKm==null?15000:cfg.perKm,roundPct:cfg.roundPct==null?200:cfg.roundPct,perMin:cfg.perMin==null?3000:cfg.perMin}}
+function reverse(p,done){fetch(API+'reverse?format=jsonv2&accept-language=fa&zoom=18&lat='+p.lat+'&lon='+p.lon).then(function(r){return r.json()}).then(function(j){
+  if(j.display_name){p.name=j.display_name.split(/[,،]\s*/).slice(0,3).join('، ');done()}}).catch(function(){})}
+function ui(){
+  ['sFrom','sTo'].forEach(function(id,i){var p=side===i?draft:pts[i];$(id).querySelector('b').textContent=p?p.name||'نقطه روی نقشه':(i?'مقصد':'مبدأ');$(id).classList.toggle('on',side===i)});
+  $('pin').hidden=$('pOk').hidden=side===null;$('sum').hidden=side!==null;
+  $('pOk').textContent=side?'تأیید مقصد':'تأیید مبدأ';$('pin').firstChild.textContent=side?'مقصد':'مبدأ';
+}
+function center(){var c=map.getCenter();return {name:'',lat:c.lat,lon:c.lng}}
+function showMap(){document.body.classList.add('mapping');
+  ui();
+  if(!window.L){$('lmap').textContent='نقشه بارگذاری نشد؛ اینترنت را بررسی کن.';return}
+  if(!map){
+    var area=L.latLngBounds([36.70,50.40],[37.05,50.95]);
+    map=L.map('lmap',{zoomControl:false,maxBounds:area,maxBoundsViscosity:.6,minZoom:11,preferCanvas:true}).setView([36.9031,50.6583],15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,bounds:area,updateWhenZooming:false,updateWhenIdle:false,keepBuffer:2,crossOrigin:true,attribution:'&copy; OpenStreetMap'}).addTo(map);
+    L.control.zoom({position:'bottomright'}).addTo(map);
+    map.on('movestart',function(){$('pin').classList.add('move')});
+    map.on('moveend',function(){$('pin').classList.remove('move');clearTimeout(timer);if(side===null)return;
+      var p=draft=center();ui();timer=setTimeout(function(){reverse(p,function(){ui()})},1000)});
+  }
+  setTimeout(function(){map.invalidateSize()},60);
+}
+function edit(i){side=i;draft=pts[i];clearMap();ui();if(map&&pts[i])map.setView([pts[i].lat,pts[i].lon],18)}
+function clearMap(){seq++;if(line){line.remove();line=null}marks.forEach(function(m){m.remove()});marks=[]}
+function put(i,p){
+  pts[i]=p;draft=null;clearTimeout(timer);side=!pts[0]?0:!pts[1]?1:null;clearMap();ui();
+  if(side===null)route();else if(map)map.setView([p.lat,p.lon],16);
+}
+$('pOk').onclick=function(){if(!map){toast('نقشه بارگذاری نشده.');return}var p=draft||center();put(side,p);if(!p.name)reverse(p,ui)};
+function straight(a,b){var r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2),y=Math.sin((b.lon-a.lon)*r/2);
+  return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*r)*Math.cos(b.lat*r)*y*y))}
+function show(){
+  var t=tariff();price=Math.round(((t.base+km*t.perKm)*(mtype==='round'?t.roundPct/100:1)+num($('wait').value)*t.perMin)/5000)*5000;
+  $('mInfo').textContent=(exact?'مسافت جاده‌ای: ':'مسافت تقریبی: ')+km.toLocaleString('fa-IR',{maximumFractionDigits:1})+' کیلومتر';
+  $('price').textContent=fa(price)+' تومان';var P=$('price');P.classList.remove('pop');void P.offsetWidth;P.classList.add('pop');
+}
+function route(){
+  var n=++seq,a=pts[0],b=pts[1];km=straight(a,b)*1.35;exact=false;show();
+  if(map){[a,b].forEach(function(p,i){marks.push(L.circleMarker([p.lat,p.lon],{radius:9,color:'#17140a',weight:4,fillColor:i?'#fff':'#ffc21a',fillOpacity:1}).addTo(map))});
+    setTimeout(function(){map.invalidateSize();map.fitBounds([[a.lat,a.lon],[b.lat,b.lon]],{padding:[50,70],maxZoom:17})},60)}
+  fetch('https://router.project-osrm.org/route/v1/driving/'+a.lon+','+a.lat+';'+b.lon+','+b.lat+'?overview=full&geometries=geojson')
+   .then(function(r){return r.json()}).then(function(j){
+     if(n!==seq||!j.routes||!j.routes[0])return;km=j.routes[0].distance/1000;exact=true;show();
+     if(map)line=L.geoJSON(j.routes[0].geometry,{style:{color:'#ffc21a',weight:6}}).addTo(map);
+   }).catch(function(){});
+}
+function tile(text,cls,fn){var b=el('button',text,cls);b.onclick=function(){$('picker').hidden=true;fn()};$('pList').appendChild(b)}
+var target=0;
+function choose(p){if(side===null)clearMap();side=target;put(target,p)}
+function list(){var q=$('pSearch').value.trim();$('pList').textContent='';
+  PLACES.forEach(function(p){if(p[0].indexOf(q)>-1)tile(p[0],'',function(){choose({name:p[0],lat:p[1],lon:p[2]})})})}
+function note(t){var old=$('pNote');if(old)old.remove();var d=el('div',t,'small wide');d.id='pNote';$('pList').appendChild(d)}
+function search(){
+  var q=$('pSearch').value.trim(),n=++seq2;if(q.length<2){toast('اسم خیابان یا کوچه را بنویس.');return}
+  list();note('در حال جست‌وجو…');
+  fetch(API+'search?format=jsonv2&accept-language=fa&countrycodes=ir&bounded=1&viewbox=50.40,37.05,50.95,36.70&limit=20&q='+encodeURIComponent(q))
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
+    if(n!==seq2)return;note(a.length?'نتیجه‌ها':'پیدا نشد؛ سنجاق را روی نقشه ببر.');
+    a.forEach(function(x){var parts=x.display_name.split(/[,،]\s*/),name=parts.slice(0,2).join('، ');
+      tile(name,'wide',function(){choose({name:name,lat:+x.lat,lon:+x.lon})});
+      $('pList').lastChild.appendChild(el('small',parts.slice(2,5).join('، ')))});
+  }).catch(function(){if(n===seq2)note('جست‌وجو جواب نداد؛ اینترنت را بررسی کن.')});
+}
+function openPicker(i){target=i;seq2++;$('pTitle').textContent=i?'کجا می‌روی؟':'از کجا سوار می‌شود؟';$('pSearch').value='';list();$('picker').hidden=false}
+['sFrom','sTo'].forEach(function(id,i){$(id).onclick=function(){if(side===i)openPicker(i);else edit(i)}});
+$('mFind').onclick=function(){openPicker(side===null?1:side)};
+$('pSearch').oninput=function(){seq2++;list()};
+$('pSearch').onkeydown=function(e){if(e.key==='Enter')search()};
+$('pGo').onclick=search;
+$('picker').onclick=function(e){if(e.target===this)this.hidden=true};
+$('mHere').onclick=function(){
+  if(!navigator.geolocation){toast('موقعیت‌یابی در دسترس نیست.');return}
+  navigator.geolocation.getCurrentPosition(function(g){if(side===null)edit(0);if(map)map.setView([g.coords.latitude,g.coords.longitude],18)},function(){toast('موقعیت گرفته نشد.')});
+};
+$('mSwap').onclick=function(){pts.reverse();clearMap();ui();route()};
+$('mClear').onclick=function(){pts=[null,null];side=0;draft=null;$('wait').value='';clearMap();ui()};
+$('mKeep').onclick=function(){
+  var p=pts[1];if(!p)return;var i=el('input');i.placeholder='نام این مکان';i.value=p.name;
+  var b=el('button','ذخیره','pri');this.parentNode.after(i,b);
+  b.onclick=function(){var n=i.value.trim();if(!n)return;var q=[n,p.lat,p.lon];(cfg.places=cfg.places||[]).push(q);PLACES.push(q);p.name=n;i.remove();b.remove();ui();save();toast('ذخیره شد.')};
+};
+$('wait').oninput=function(){var n=num(this.value);this.value=n?fa(n):'';show()};
+$('mType').onclick=function(e){if(!e.target.dataset.k)return;mtype=e.target.dataset.k;seg('mType',mtype);show()};
+function closeMap(){document.body.classList.remove('mapping');$('mapTab').hidden=true;$('picker').hidden=true;$('sheet').hidden=false}
+$('viaMap').onclick=function(){$('mClear').onclick();mtype=type;seg('mType',mtype);$('sheet').hidden=true;$('mapTab').hidden=false;showMap()};
+$('mBack').onclick=closeMap;
+$('mSave').onclick=function(){type=mtype;sync();$('amount').value=fa(price);$('from').value=pts[0].name||'نقطه روی نقشه';$('to').value=pts[1].name||'نقطه روی نقشه';closeMap()};
+['base','perKm','roundPct','perMin'].forEach(function(id){
+  $(id).value=fa(tariff()[id]);
+  $(id).onchange=function(){if(this.value.trim()){cfg[id]=num(this.value);save();toast('نرخ ذخیره شد.')}this.value=fa(tariff()[id]);if(side===null)show()};
+});
+})();
+</script>
+<script>
+document.addEventListener('pointerdown',function(e){var b=e.target.closest('.pri,.tiles button,.seg button');if(!b)return;
+var r=b.getBoundingClientRect(),d=document.createElement('span');d.className='rip';d.style.left=e.clientX-r.left+'px';d.style.top=e.clientY-r.top+'px';
+b.style.overflow='hidden';b.appendChild(d);setTimeout(function(){d.remove()},600)});
+</script>
+<script>
+document.querySelector('.dots').onclick=function(e){var v=e.target.dataset.go;if(v)document.querySelector('nav [data-v='+v+']').click()};
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
